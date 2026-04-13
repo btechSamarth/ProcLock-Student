@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Electron Kiosk</title>
+    <link rel="stylesheet" href="" id="monaco-editor-css" />
+    <link rel = "stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Block-key flash overlay -->
+    <div id="blockFlash"></div>
+
+    <!-- Submission loading overlay -->
+    <div id="submitOverlay" class="submit-overlay">
+      <div class="spinner"></div>
+      <p class="screen-sub">Submitting answers…</p>
+    </div>
+
+    <!-- Exit confirmation dialog -->
+    <div id="exitOverlay">
+      <div id="exitDialog">
+        <div id="modalMessage" class="modal-msg" ></div>
+      <div class="exit-btns">
+          <button id="exitCancelBtn">Cancel</button>
+          <button id="exitConfirmBtn">Yes, Exit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- General-purpose confirm/alert modal (confirmAction / alertAction) -->
+    <div id="modalOverlay" class="modal-overlay">
+      <div class="modal-dialog">
+        <div id="modalMsg" class="modal-msg"></div>
+        <div class="modal-btns">
+          <button id="modalCancelBtn" class="btn-secondary modal-btn">Cancel</button>
+          <button id="modalOkBtn"     class="btn-primary   modal-btn">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Evaluation Modal -->
+    <div id="evaluationModal">
+      <div class="eval-dialog">
+
+        <!-- Header -->
+        <div class="eval-header">
+          <h2>📋 Session Report</h2>
+          <span class="eval-header-badge" id="evalStatusBadge">🟡 Running</span>
+        </div>
+
+        <!-- Scrollable body -->
+        <div class="eval-body">
+
+          <!-- Stats section -->
+          <div>
+            <div class="eval-section-title">Session Statistics</div>
+            <div class="eval-stats-grid">
+              <div class="eval-stat-card" style="display: none;">
+                <div class="eval-stat-label">Tab Switches</div>
+                <div class="eval-stat-value warn" id="evalStatSwitches">—</div>
+              </div>
+              <div class="eval-stat-card" style="width: 200%; align-items: center;">
+                <div class="eval-stat-label">Question Submitted</div>
+                <div class="eval-stat-value" id="eval-stat-submited">—</div>
+              </div>
+              <div class="eval-stat-card" style="display: none;">
+                <div class="eval-stat-label">Session Status</div>
+                <div class="eval-stat-value" id="evalStatStatus">—</div>
+              </div>
+              <div class="eval-stat-card" style="display: none;">
+                <div class="eval-stat-label">Total Away Time</div>
+                <div class="eval-stat-value danger" id="evalStatAwayTime">—</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="eval-footer">
+          <button id="closeEvalBtn">Close</button>
+          <button id="markEvaluatedBtn">✓ End Exam</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Join Exam Screen -->
+    <div id="join-screen" class="screen login-screen">
+      <!-- Animated orb background -->
+      <!-- Content -->
+      <div class="login-content">
+        <!-- Brand / header -->
+        <div class="login-brand">
+          <div class="login-logo-ring">
+            <img src="logo.png" alt="ProcLock Student logo" height="36" id="logo-login" />
+          </div>
+          <h1 class="login-title">ProcLock Student</h1>
+          <p class="login-sub">Enter your credentials to join the Exam</p>
+        </div>
+
+        <!-- Card -->
+        <div class="login-card">
+          <div class="login-field">
+            <label class="login-label" for="student-name">Full Name</label>
+            <input id="student-name" class="screen-input login-input" type="text" placeholder="e.g. Samarth Agarwal" autocomplete="off" />
+          </div>
+          <div class="login-field">
+            <label class="login-label" for="student-enroll">Enrollment No.</label>
+            <input id="student-enroll" class="screen-input login-input" type="text" placeholder="e.g. 23103380" autocomplete="off" />
+          </div>
+          <div class="login-field">
+            <label class="login-label" for="server-ip">Server IP</label>
+            <input id="server-ip" class="screen-input login-input" type="text" placeholder="e.g. 192.168.1.10" autocomplete="off" />
+          </div>
+          <button id="join-exam-btn" class="btn-primary login-btn" type="button">
+            <span>Join Exam</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="waiting-screen" class="screen" style=" border-radius: 28px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.10), rgba(255,255,255,0.04));">
+      <h2 class="screen-title">You are in.</h2>
+      <p class="screen-sub">Exam will start soon…<br><span class="screen-hint">Connected to server. Waiting for teacher.</span></p>
+    </div>
+
+    <!-- Code Screen -->
+    <div id="code-screen" class="screen">
+      <div class="code-container">
+
+        <!-- LEFT: Rules Panel -->
+        <div class="rules-panel">
+          <h3 class="rules-title">📋 Exam Rules</h3>
+          <ul class="rules-list">
+            <li>Internet usage is strictly prohibited</li>
+            <li>Tab / window switching is not allowed</li>
+            <li>Your all actions are monitored</li>
+            <li>External applications are not allowed</li>
+            <li>Violations may lead to disciplinary actions</li>
+            <li>Code editors will be freezed the moment exam is over</li>
+          </ul>
+          <label class="rules-agree">
+            <input type="checkbox" id="agreeRules" />
+            <span>I agree to the rules</span>
+          </label>
+        </div>
+
+        <!-- RIGHT: Code Input Panel -->
+        <div class="code-panel">
+          <h2 class="screen-title">Enter Exam Code</h2>
+          <div class="center-box">
+            <input id="exam-start-code" class="screen-input screen-input--code" type="text" placeholder="Enter Code" autocomplete="off" />
+            <button id="startExamBtn" class="btn-primary login-btn"  type="button">Start Exam</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Reconnect Screen -->
+    <div id="reconnect-screen" class="screen" style="z-index:600;">
+      <h2 class="screen-title">Exam Finished</h2>
+      <p class="screen-sub">Please reconnect to the server to submit your answers.</p>
+      <div class="center-box">
+        <button id="reconnectReadyBtn" class="btn-primary"    type="button">I'm Ready — Submit</button>
+        <button id="reconnectBackBtn"  class="btn-secondary"  type="button" style="display: none;">← Back to Exam</button>
+      </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="screen" style="z-index:600;">
+      <div class="spinner"></div>
+      <p class="screen-sub">Submitting your answers…</p>
+      <button id="loadingBackBtn" class="btn-secondary screen-btn-auto" type="button">← Cancel</button>
+    </div>
+
+    <!-- Thank You Screen -->
+    <div id="thankyou-screen" class="screen" style="z-index:600;">
+      <h2 class="screen-title">✅ Submitted!</h2>
+      <p class="screen-sub">Your answers have been submitted successfully.</p>
+      <button id="exitBtn" class="btn-primary screen-btn-auto" type="button">Exit</button>
+    </div>
+
+    <div id="main-app" style="display:none;">
+    <div class="wrap">
+      <div class="top">
+        <!-- Zone 1: Logo -->
+        <div class="titlebar-left">
+          <img src="logo.png" alt="Exam Time" height="25" id="logo">
+        </div>
+        <!-- Zone 2: Evaluate button -->
+        <div class="titlebar-centre">
+          <button id="evaluateBtn" type="button">End Exam</button>
+        </div>
+        <!-- Zone 3: Exam navigation [ Q1/5 ] [ Prev ] [ Next ] -->
+        <div class="titlebar-exam-nav" id="titlebarExamNav" style="display:none;">
+          <span id="qIndex" class="q-index-pill">Q1 / —</span>
+          <button id="prevQ" class="btn nb-btn" type="button">← Prev</button>
+          <button id="nextQ" class="btn nb-btn" type="button">Next →</button>
+        </div>
+        <!-- Zone 4: Timer + editor controls + close -->
+        <div class="controls">
+          <span id="timer" class="timer-pill" style="display:none;">00:00</span>
+          <input id="inputFile" type="file" accept=".csv,.txt" hidden />
+          <select id="langSelect" aria-label="Language">
+            <option value="cpp">C++</option>
+            <option value="c">C</option>
+            <option value="py">Python (beta)</option>
+            <option value="sql">SQL (beta)</option>
+          </select>
+          <button id="closeBtn" title="Close application" aria-label="Close" style="display:none;">✕</button>
+        </div>
+      </div>
+
+      <div class="content" id="contentArea">
+
+        <!-- ── FIRST: Exam Question Panel (left column) ── -->
+        <div id="examUI" style="display:none;">
+
+          <!-- Question title -->
+          <div id="qTitle">Question Title</div>
+
+          <!-- Question description (scrollable) -->
+          <div id="qDesc">Question description will appear here.</div>
+
+          <!-- Submit -->
+          <button id="submitBtn" type="button">Submit Answer</button>
+
+          <!-- Submission result -->
+          <div id="resultBox"></div>
+
+        </div>
+
+        <!-- ── SECOND: Editor Panel (right column) wrapped in its own scroll container ── -->
+        <div id="editorPanelWrap" class="editor-panel-wrap">
+          <div class="panel editorPanel" id="editorPanel">
+
+            <!-- ── Saved Files ── -->
+            <div id="fileListWrap">
+              <div class="file-list-label">📁 Saved files</div>
+              <div id="fileList" class="file-list-box"></div>
+            </div>
+
+            <!-- ── C++ Mode ── -->
+            <div id="cppMode" class="editor-mode">
+              <div class="notebook-toolbar">
+                <span class="panelTitle">⚙️ C++ Editor</span>
+                <div class="toolbar-actions">
+                  <button id="runCppBtn"  class="btn nb-btn" type="button">▶ Run</button>
+                  <button id="killCppBtn" class="btn nb-btn btn-kill" type="button" style="display:none;">⏹ Stop</button>
+                  <button id="saveCppBtn" class="btn nb-btn" type="button">💾 Save</button>
+                  <div id="cppStatus" class="hint"></div>
+                </div>
+              </div>
+              <div id="cppEditorWrap" class="editor-wrap">
+                <div id="cppEditor" class="editor-mount"></div>
+              </div>
+              <div class="editor-resize-handle" id="cppEditorResizeHandle"></div>
+              <!-- Testcase result panel -->
+              <div class="testcase-panel" id="cppTestcasePanel">
+                <div class="tc-label">Test Cases</div>
+                <div class="tc-list" id="cppTcList">
+                  <div class="tc-item">Test 1</div>
+                  <div class="tc-item">Test 2</div>
+                  <div class="tc-item">Test 3</div>
+                </div>
+              </div>
+              <div id="resultPanel">
+                <div class="result-header">Result</div>
+
+                <div class="result-box">
+                  <div class="label">Your Output</div>
+                  <pre id="userOutput"></pre>
+                </div>
+
+                <div class="result-box">
+                  <div class="label">Expected Output</div>
+                  <pre id="expectedOutput"></pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- ── C Mode ── -->
+            <div id="cMode" class="editor-mode" style="display:none;">
+              <div class="notebook-toolbar">
+                <span class="panelTitle">🔵 C Editor</span>
+                <div class="toolbar-actions">
+                  <button id="runCBtn"  class="btn nb-btn" type="button">▶ Run</button>
+                  <button id="killCBtn" class="btn nb-btn btn-kill" type="button" style="display:none;">⏹ Stop</button>
+                  <button id="saveCBtn" class="btn nb-btn" type="button">💾 Save</button>
+                  <div id="cStatus" class="hint"></div>
+                </div>
+              </div>
+              <div id="cEditorWrap" class="editor-wrap">
+                <div id="cEditor" class="editor-mount"></div>
+              </div>
+              <div class="editor-resize-handle" id="cEditorResizeHandle"></div>
+              <!-- Testcase result panel -->
+              <div class="testcase-panel" id="cTestcasePanel">
+                <div class="tc-label">Test Cases</div>
+                <div class="tc-list" id="cTcList">
+                  <div class="tc-item">Test 1</div>
+                  <div class="tc-item">Test 2</div>
+                  <div class="tc-item">Test 3</div>
+                </div>
+              </div>
+              <div id="cResultPanel">
+                <div class="result-header">Result</div>
+
+                <div class="result-box">
+                  <div class="label">Your Output</div>
+                  <pre id="cUserOutput"></pre>
+                </div>
+
+                <div class="result-box">
+                  <div class="label">Expected Output</div>
+                  <pre id="cExpectedOutput"></pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- ── Python Notebook Mode ── -->
+            <div id="pyMode" class="editor-mode" style="display:none;gap:0;">
+              <div class="notebook-toolbar">
+                <span class="panelTitle">🐍 Python Notebook</span>
+                <div class="toolbar-actions">
+                  <button id="addCellBtn" class="btn nb-btn" type="button">+ Cell</button>
+                  <button id="runAllBtn"  class="btn nb-btn" type="button">▶ Run All</button>
+                  <button id="restartBtn" class="btn nb-btn" type="button">↺ Restart</button>
+                  <button id="saveNbBtn"  class="btn nb-btn" type="button">💾 Save</button>
+                  <div id="nbStatus" class="hint"></div>
+                </div>
+              </div>
+              <div id="notebookArea"></div>
+            </div>
+
+            <!-- ── SQL Mode ── -->
+            <div id="sqlMode" class="editor-mode" style="display:none;">
+              <div class="notebook-toolbar">
+                <span class="panelTitle">🗄️ SQL Terminal</span>
+                <div class="toolbar-actions">
+                  <button id="runSqlBtn"      class="btn nb-btn" type="button">▶ Run</button>
+                  <button id="clearSqlBtn"    class="btn nb-btn" type="button">🗑 Clear</button>
+                  <button id="resetSqlBtn"    class="btn nb-btn" type="button">↺ Reset DB</button>
+                  <div id="sqlStatus" class="hint"></div>
+                </div>
+              </div>
+              <!-- Query editor -->
+              <div id="sqlEditorWrap" class="editor-wrap sql-editor-wrap">
+                <div id="sqlEditor" class="editor-mount"></div>
+              </div>
+              <div class="editor-resize-handle" id="sqlEditorResizeHandle"></div>
+              <!-- Results table area -->
+              <div id="sqlResults" class="sql-results">
+                <span class="sql-placeholder">Run a query to see results…</span>
+              </div>
+            </div>
+
+          </div>
+        </div><!-- /#editorPanelWrap -->
+
+      </div>
+    </div>
+    </div><!-- /#main-app -->
+
+    <!-- Hidden functional elements required by renderer.js -->
+    <textarea id="stdinBox"  style="display:none;"></textarea>
+    <textarea id="stdinBoxC" style="display:none;"></textarea>
+    <pre      id="cppConsole" style="display:none;"></pre>
+    <pre      id="cConsole"   style="display:none;"></pre>
+
+    <!-- In-app file viewer modal -->
+    <div id="file-modal" class="hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <span id="file-title" style="font-weight:600;font-size:14px;"></span>
+          <button type="button" onclick="closeFileModal()"
+                  style="background:none;border:none;color:white;font-size:18px;cursor:pointer;line-height:1;">✕</button>
+        </div>
+        <pre id="file-content"></pre>
+      </div>
+    </div>
+
+    <style>
+      #file-modal {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+      }
+      .hidden { display: none !important; }
+      .modal-box {
+        width: 70%;
+        max-height: 70vh;
+        overflow: auto;
+        border-radius: 16px;
+        background-color: #1a1a1a;
+        padding: 20px 24px;
+        color: white;
+        box-shadow: 0 0 40px rgba(0,0,0,0.6);
+        border: 1px solid rgba(255,255,255,0.08);
+      }
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+      }
+      #file-content {
+        white-space: pre-wrap;
+        font-family: monospace;
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 0;
+        color: rgba(255,255,255,0.85);
+      }
+      .attachment-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .attachment-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .view-btn {
+        flex-shrink: 0;
+        padding: 2px 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(255,255,255,0.2);
+        background: rgba(255,255,255,0.08);
+        color: white;
+        font-size: 11px;
+        cursor: pointer;
+        width : 50%;
+      }
+      .view-btn:hover { background: rgba(255,255,255,0.18); }
+    </style>
+
+    <script>
+      // Save Node's require before Monaco's loader overwrites it.
+      window.nodeRequire = window.require;
+    </script>
+    <script src="renderer.js"></script>
+  </body>
+</html>

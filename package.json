@@ -1,0 +1,104 @@
+{
+  "name": "proc-lock-student",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.js",
+  "author" : "Samarth Agarwal",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.8.1",
+    "monaco-editor": "^0.52.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.8.0",
+    "electron-icon-maker": "^0.0.5",
+    "electron-updater": "^6.8.3",
+    "pdfkit": "^0.18.0"
+  },
+  "build": {
+    "artifactName": "${productName}-Setup-${version}.${ext}",
+    "appId": "com.samarth.proc-lock-student",
+    "productName": "ProcLock Student",
+    "files": [
+      "logo.png",
+      "main.js",
+      "index.html",
+      "node_modules/**",
+      "renderer.js",
+      "style.css",
+      "preload.js"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/monaco-editor",
+        "to": "monaco-editor"
+      },
+      {
+        "from" : "compiler/",
+        "to" : "compiler/"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/monaco-editor/**",
+      "node_modules/better-sqlite3/**"
+    ],
+    "nativeRebuilder": "legacy",
+    "win": {
+      "legalTrademarks": "SA ki company",
+      "icon" : "build/icons/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "build/icons/icon.ico",
+      "uninstallerIcon": "build/icons/icon.ico",
+      "installerHeaderIcon": "build/icons/icon.ico"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.education"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "assets/icon.png",
+      "category": "Education"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "btechSamarth",
+        "repo": "ProcLock-Student"
+      }
+    ]
+  }
+}

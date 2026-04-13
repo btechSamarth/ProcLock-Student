@@ -1,0 +1,7 @@
+node_modules/
+*.exe
+dist/
+compiler/
+exam_env/
+main.js
+renderer.js
