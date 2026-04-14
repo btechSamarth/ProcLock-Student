@@ -1,6 +1,7 @@
 {
   "name": "proc-lock-student",
   "version": "1.0.0",
+  "description": "A Secure Proctored Offline Examination Platform : Student Panel",
   "private": true,
   "main": "main.js",
   "author" : "Samarth Agarwal",
@@ -23,7 +24,7 @@
     "pdfkit": "^0.18.0"
   },
   "build": {
-    "artifactName": "${productName}-Setup-${version}.${ext}",
+    "artifactName": "ProcLock-Student-Setup-${version}.${ext}",
     "appId": "com.samarth.proc-lock-student",
     "productName": "ProcLock Student",
     "files": [

@@ -114,9 +114,17 @@
             <label class="login-label" for="server-ip">Server IP</label>
             <input id="server-ip" class="screen-input login-input" type="text" placeholder="e.g. 192.168.1.10" autocomplete="off" />
           </div>
+          <!-- Error message (shown by JS) -->
+          <div id="login-error" class="login-error"></div>
           <button id="join-exam-btn" class="btn-primary login-btn" type="button">
-            <span>Join Exam</span>
+            <span class="btn-spinner"></span>
+            <span class="btn-text">Join Exam</span>
           </button>
+          <!-- Trust signals -->
+          <div class="login-trust">
+            <span class="login-trust-line">Ensure you are connected to the exam network</span>
+            <span class="login-trust-line">Do not close the app during exam</span>
+          </div>
         </div>
       </div>
     </div>
@@ -135,12 +143,13 @@
         <div class="rules-panel">
           <h3 class="rules-title">📋 Exam Rules</h3>
           <ul class="rules-list">
-            <li>Internet usage is strictly prohibited</li>
-            <li>Tab / window switching is not allowed</li>
-            <li>Your all actions are monitored</li>
-            <li>External applications are not allowed</li>
-            <li>Violations may lead to disciplinary actions</li>
-            <li>Code editors will be freezed the moment exam is over</li>
+            <li>Do not use the internet or access any online resources during the exam.</li>
+            <li>Switching tabs, windows, or minimizing the exam screen is not allowed.</li>
+            <li>Your activity is continuously monitored throughout the exam session.</li>
+            <li>Opening external applications or tools is strictly prohibited.</li>
+            <li>Any suspicious activity or rule violation may result in exam freeze.</li>
+            <li>The code editor will be automatically locked once the exam time ends.</li>
+            <li>Please ensure your code is saved frequently to prevent any progress loss.</li>
           </ul>
           <label class="rules-agree">
             <input type="checkbox" id="agreeRules" />
@@ -445,6 +454,40 @@
     <script>
       // Save Node's require before Monaco's loader overwrites it.
       window.nodeRequire = window.require;
+
+      // ── Login screen helpers ──────────────────────────────────
+      // Call from renderer.js to show error: setLoginError("Invalid server IP")
+      // Call with empty string to clear: setLoginError("")
+      window.setLoginError = function(msg) {
+        const el = document.getElementById('login-error');
+        if (!el) return;
+        if (msg) {
+          el.textContent = msg;
+          el.classList.add('visible');
+          // re-trigger shake animation
+          el.style.animation = 'none';
+          el.offsetHeight; // reflow
+          el.style.animation = '';
+        } else {
+          el.classList.remove('visible');
+        }
+      };
+
+      // Call to toggle button loading state: setLoginLoading(true/false)
+      window.setLoginLoading = function(loading) {
+        const btn = document.getElementById('join-exam-btn');
+        if (!btn) return;
+        const txt = btn.querySelector('.btn-text');
+        if (loading) {
+          btn.classList.add('loading');
+          btn.disabled = true;
+          if (txt) txt.textContent = 'Connecting…';
+        } else {
+          btn.classList.remove('loading');
+          btn.disabled = false;
+          if (txt) txt.textContent = 'Join Exam';
+        }
+      };
     </script>
     <script src="renderer.js"></script>
   </body>
